@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>MEGAYAPAY v2.0 [Terminator Edition] - Yiğit Aksahin</title>
+    <style>
+        body { background: #000; color: #0f0; font-family: 'Courier New', monospace; margin: 0; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+        #header { background: #111; padding: 10px; text-align: center; border-bottom: 2px solid #0f0; font-weight: bold; font-size: 1.2em; box-shadow: 0 0 15px rgba(0,255,0,0.5); }
+        #chat { flex: 1; padding: 15px; overflow-y: auto; background: #000; border-bottom: 2px solid #0f0; display: flex; flex-direction: column; gap: 10px; }
+        .msg { padding: 8px 12px; border-radius: 5px; max-width: 85%; line-height: 1.4; font-size: 14px; }
+        .yigit { background: #1a1a1a; color: white; align-self: flex-end; border: 1px solid #444; }
+        .ai { background: #000; color: #0f0; align-self: flex-start; border: 1px solid #0f0; }
+        #controls { background: #111; padding: 10px; display: flex; flex-direction: column; gap: 10px; align-items: center; }
+        #input-area { display: flex; width: 100%; gap: 5px; }
+        input { flex: 1; padding: 12px; background: #000; border: 1px solid #0f0; color: #0f0; border-radius: 5px; outline: none; }
+        button { background: #0f0; color: #000; border: none; padding: 10px 15px; border-radius: 5px; cursor: pointer; font-weight: bold; }
+        button:active { opacity: 0.7; }
+        button.mic-on { background: #f00; color: white; animation: pulse 1s infinite; }
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
+        #camera-view { width: 100px; height: 100px; border: 2px solid #0f0; border-radius: 5px; object-fit: cover; background: #222; margin-top: 5px; }
+    </style>
+</head>
+<body>
+    <div id="header"> > MEGAYAPAY_v2.0_TERMINATOR <br> Geliştiren: Yiğit Aksahin </div>
+    <div id="chat"></div>
+    
+    <div id="controls">
+        <div id="input-area">
+            <input type="text" id="m" placeholder="Komut bekliyorum, Yiğit..." onkeypress="if(event.key==='Enter') s()">
+            <button onclick="s()">RUN</button>
+            <button id="mic" onclick="toggleMic()">🎤</button>
+            <button onclick="toggleCam()">📷</button>
+        </div>
+        <video id="camera-view" autoplay playsinline style="display: none;"></video>
+    </div>
+
+    <script>
+        const c = document.getElementById('chat');
+        const m = document.getElementById('m');
+        const mc = document.getElementById('mic');
+        const cv = document.getElementById('camera-view');
+        
+        let rec; let camStream;
+        c.innerHTML = '<div class="msg ai"><b>[SYSTEM]:</b> MEGAYAPAY v2.0 aktif. GPT-4o altyapısı bağlandı. Kamera ve Ses modülleri yüklendi. Komutlarınızı bekliyorum, Yiğit Aksahin.</div>';
+
+        // --- GPT-4o Altyapısı ---
+        async function s() {
+            const v = m.value.trim();
+            if(!v) return;
+            c.innerHTML += `<div class="msg yigit"><b>[YİĞİT]:</b> ${v}</div>`;
+            m.value = '';
+            c.scrollTop = c.scrollHeight;
+            try {
+                // Burada Pollinations API'sini GPT-4 altyapısı ile kullanıyoruz.
+                const r = await fetch(`https://text.pollinations.ai/${encodeURIComponent(v)}?model=openai&system=Sen Yiğit Aksahin tarafından yapılan MEGAYAPAY asistanısın. En güçlü yapay zeka altyapısına sahipsin.`);
+                const d = await r.text();
+                c.innerHTML += `<div class="msg ai"><b>[MEGAYAPAY]:</b> ${d}</div>`;
+                c.scrollTop = c.scrollHeight;
+            } catch { c.innerHTML += '<div class="msg ai"><b>[ERROR]:</b> Sinyal koptu! Sunucu hatası.</div>'; }
+        }
+
+        // --- Sesli Komut Modülü ---
+        function toggleMic() {
+            if (!rec) {
+                if (!('SpeechRecognition' in window || 'webkitSpeechRecognition' in window)) { alert("Tarayıcınız ses tanımayı desteklemiyor."); return; }
+                rec = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+                rec.lang = 'tr-TR';
+                rec.onstart = () => mc.classList.add('mic-on');
+                rec.onend = () => { mc.classList.add('mic-on'); rec.start(); }; // Sürekli dinleme
+                rec.onresult = (e) => {
+                    const t = e.results[e.results.length - 1][0].transcript;
+                    m.value = t; s();
+                };
+                rec.start();
+            } else {
+                rec.stop(); rec = null; mc.classList.remove('mic-on');
+            }
+        }
+
+        // --- Kamera Modülü ---
+        async function toggleCam() {
+            if (cv.style.display === 'none') {
+                try {
+                    camStream = await navigator.mediaDevices.getUserMedia({ video: true });
+                    cv.srcObject = camStream;
+                    cv.style.display = 'block';
+                } catch { alert("Kamera izni verilmedi."); }
+            } else {
+                camStream.getTracks().forEach(t => t.stop());
+                cv.style.display = 'none';
+            }
+        }
+    </script>
+</body>
+</html>
